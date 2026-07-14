@@ -47,3 +47,8 @@ file(GLOB_RECURSE BENCH_SOURCES CONFIGURE_DEPENDS benchmarks/*.cpp)
 add_executable(femto_bench ${BENCH_SOURCES})
 target_compile_options(femto_bench PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(femto_bench PRIVATE benchmark::benchmark benchmark::benchmark_main)
+
+# ---- replay driver (differential-test harness, header-only deps) -
+file(GLOB_RECURSE TOOL_SOURCES CONFIGURE_DEPENDS tools/*.cpp)
+add_executable(femto_replay ${TOOL_SOURCES})
+target_compile_options(femto_replay PRIVATE -Wall -Wextra -Wpedantic)
