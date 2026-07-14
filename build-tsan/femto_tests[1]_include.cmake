@@ -1,0 +1,5 @@
+if(EXISTS "/Users/ashishsitare/dev/femto/build-tsan/femto_tests[1]_tests.cmake")
+  include("/Users/ashishsitare/dev/femto/build-tsan/femto_tests[1]_tests.cmake")
+else()
+  add_test(femto_tests_NOT_BUILT femto_tests_NOT_BUILT)
+endif()

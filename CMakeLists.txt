@@ -12,6 +12,15 @@ endif()
 
 message(STATUS "Femto: building in ${CMAKE_BUILD_TYPE} mode")
 
+# ---- optional sanitizer (applies to every target below) ----------
+# Use: cmake -S . -B build-tsan -G Ninja -DFEMTO_SANITIZER=thread
+set(FEMTO_SANITIZER "" CACHE STRING "Sanitizer: address | thread | undefined")
+if(FEMTO_SANITIZER)
+    message(STATUS "Femto: enabling -fsanitize=${FEMTO_SANITIZER}")
+    add_compile_options(-fsanitize=${FEMTO_SANITIZER} -g -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=${FEMTO_SANITIZER})
+endif()
+
 # ---- fetch dependencies ------------------------------------------
 include(FetchContent)
 
@@ -36,7 +45,9 @@ include_directories(include)
 file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp)
 add_executable(femto_tests ${TEST_SOURCES})
 target_compile_options(femto_tests PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(femto_tests PRIVATE GTest::gtest_main)
+target_link_libraries(femto_tests PRIVATE GTest::gtest_main Threads::Threads)
+
+find_package(Threads REQUIRED)
 
 enable_testing()
 include(GoogleTest)
