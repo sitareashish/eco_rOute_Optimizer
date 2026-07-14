@@ -5,15 +5,13 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Default to Release build (fast) unless the user overrides.
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
 message(STATUS "Femto: building in ${CMAKE_BUILD_TYPE} mode")
 
-# ---- optional sanitizer (applies to every target below) ----------
-# Use: cmake -S . -B build-tsan -G Ninja -DFEMTO_SANITIZER=thread
+# Optional sanitizer: cmake -S . -B build-tsan -DFEMTO_SANITIZER=thread
 set(FEMTO_SANITIZER "" CACHE STRING "Sanitizer: address | thread | undefined")
 if(FEMTO_SANITIZER)
     message(STATUS "Femto: enabling -fsanitize=${FEMTO_SANITIZER}")
@@ -21,7 +19,8 @@ if(FEMTO_SANITIZER)
     add_link_options(-fsanitize=${FEMTO_SANITIZER})
 endif()
 
-# ---- fetch dependencies ------------------------------------------
+find_package(Threads REQUIRED)
+
 include(FetchContent)
 
 FetchContent_Declare(
@@ -38,28 +37,37 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(benchmark)
 
-# ---- our headers -------------------------------------------------
 include_directories(include)
 
-# ---- test target (auto-discovers tests/*.cpp) --------------------
+# ---- tests (auto-discovers tests/*.cpp) --------------------------
 file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp)
 add_executable(femto_tests ${TEST_SOURCES})
 target_compile_options(femto_tests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(femto_tests PRIVATE GTest::gtest_main Threads::Threads)
 
-find_package(Threads REQUIRED)
-
 enable_testing()
-include(GoogleTest)
-gtest_discover_tests(femto_tests)
+# Under a sanitizer, gtest_discover_tests can crash while listing tests on some
+# toolchains; register the whole binary as one ctest instead.
+if(FEMTO_SANITIZER)
+    add_test(NAME femto_tests COMMAND femto_tests)
+else()
+    include(GoogleTest)
+    gtest_discover_tests(femto_tests)
+endif()
 
-# ---- benchmark target (auto-discovers benchmarks/*.cpp) ----------
+# ---- benchmarks (auto-discovers benchmarks/*.cpp) ----------------
 file(GLOB_RECURSE BENCH_SOURCES CONFIGURE_DEPENDS benchmarks/*.cpp)
 add_executable(femto_bench ${BENCH_SOURCES})
 target_compile_options(femto_bench PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(femto_bench PRIVATE benchmark::benchmark benchmark::benchmark_main)
 
-# ---- replay driver (differential-test harness, header-only deps) -
+# ---- replay driver (tools/*.cpp) ---------------------------------
 file(GLOB_RECURSE TOOL_SOURCES CONFIGURE_DEPENDS tools/*.cpp)
 add_executable(femto_replay ${TOOL_SOURCES})
 target_compile_options(femto_replay PRIVATE -Wall -Wextra -Wpedantic)
+
+# ---- pipeline app (apps/*.cpp) -----------------------------------
+file(GLOB_RECURSE APP_SOURCES CONFIGURE_DEPENDS apps/*.cpp)
+add_executable(femto_pipeline ${APP_SOURCES})
+target_compile_options(femto_pipeline PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(femto_pipeline PRIVATE Threads::Threads)
