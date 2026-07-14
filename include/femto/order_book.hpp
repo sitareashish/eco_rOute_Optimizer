@@ -18,21 +18,13 @@ namespace femto {
 // The limit order book. Two sorted structures for bid/ask levels plus a
 // hash index from order_id -> Order* for O(1) cancel.
 //
-// This class ONLY manages the book: add, cancel, modify, query. It does NOT
-// match -- Day 6 adds the MatchingEngine that consumes/produces from here.
-//
-// Invariants:
-//   1. Every Order* reachable from bids_/asks_ is also in order_index_.
-//   2. Every Order in order_index_ has non-null parent_level, and belongs to
-//      the level whose price_ticks equals order->price_ticks.
-//   3. bids_/asks_ never contain empty PriceLevels.
-//   4. total_order_count() == order_index_.size().
+// Day 6 note: the const best_*_level() accessors from Day 5 are kept, and
+// non-const overloads are added so the MatchingEngine can call notify_fill()
+// on a partially-filled resting level.
 class OrderBook {
 public:
-    // Bids: descending, so begin() is the highest (best) bid.
     using BidMap = std::map<std::uint64_t, std::unique_ptr<PriceLevel>,
                             std::greater<std::uint64_t>>;
-    // Asks: ascending, so begin() is the lowest (best) ask.
     using AskMap = std::map<std::uint64_t, std::unique_ptr<PriceLevel>>;
 
     explicit OrderBook(OrderPool& pool) noexcept : pool_(&pool) {}
@@ -40,8 +32,6 @@ public:
     OrderBook(const OrderBook&)            = delete;
     OrderBook& operator=(const OrderBook&) = delete;
 
-    // Add a resting limit order. Does NOT match. Returns the Order* on
-    // success, nullptr if the pool is exhausted.
     Order* add_limit_order(std::uint64_t order_id, Side side,
                            std::uint64_t price_ticks, std::uint32_t qty,
                            std::uint64_t ts_received) {
@@ -55,7 +45,6 @@ public:
         o->filled_qty   = 0;
         o->ts_received  = ts_received;
         o->order_type   = OrderType::LIMIT;
-        // prev/next/parent_level are already null (pool zeroes the slot).
 
         PriceLevel* lvl = find_or_create_level(side, price_ticks);
         lvl->push_back(o);
@@ -63,7 +52,6 @@ public:
         return o;
     }
 
-    // Cancel by ID. Returns true if found and removed.
     bool cancel(std::uint64_t order_id) {
         auto it = order_index_.find(order_id);
         if (it == order_index_.end()) return false;
@@ -78,8 +66,6 @@ public:
         return true;
     }
 
-    // Modify: decrease-only preserves time priority. Increase (or dropping
-    // below filled_qty) is rejected.
     bool modify_qty(std::uint64_t order_id, std::uint32_t new_qty) {
         auto it = order_index_.find(order_id);
         if (it == order_index_.end()) return false;
@@ -89,12 +75,10 @@ public:
         const std::uint32_t rem_after  = new_qty - o->filled_qty;
         if (rem_after >= rem_before) return false;
         o->qty = new_qty;
-        // The level's total_qty shrinks by the same delta -- reuse notify_fill.
         o->parent_level->notify_fill(rem_before - rem_after);
         return true;
     }
 
-    // Best-price queries.
     std::optional<std::uint64_t> best_bid_price() const noexcept {
         if (bids_.empty()) return std::nullopt;
         return bids_.begin()->first;
@@ -103,6 +87,8 @@ public:
         if (asks_.empty()) return std::nullopt;
         return asks_.begin()->first;
     }
+
+    // Const accessors (Day 5).
     const PriceLevel* best_bid_level() const noexcept {
         return bids_.empty() ? nullptr : bids_.begin()->second.get();
     }
@@ -110,7 +96,15 @@ public:
         return asks_.empty() ? nullptr : asks_.begin()->second.get();
     }
 
-    // Depth in shares at a specific price. 0 if the level doesn't exist.
+    // Non-const accessors (Day 6) -- the matcher mutates the level via
+    // notify_fill() on partial fills.
+    PriceLevel* best_bid_level() noexcept {
+        return bids_.empty() ? nullptr : bids_.begin()->second.get();
+    }
+    PriceLevel* best_ask_level() noexcept {
+        return asks_.empty() ? nullptr : asks_.begin()->second.get();
+    }
+
     std::uint64_t depth_at(Side side, std::uint64_t price_ticks) const noexcept {
         if (side == Side::BUY) {
             auto it = bids_.find(price_ticks);
@@ -120,7 +114,6 @@ public:
         return it == asks_.end() ? 0 : it->second->total_qty();
     }
 
-    // Spread in ticks; nullopt if either side is empty.
     std::optional<std::uint64_t> spread_ticks() const noexcept {
         auto b = best_bid_price();
         auto a = best_ask_price();
@@ -128,7 +121,6 @@ public:
         return *a - *b;
     }
 
-    // Read-only lookup of an order by ID.
     const Order* find_order(std::uint64_t order_id) const noexcept {
         auto it = order_index_.find(order_id);
         return it == order_index_.end() ? nullptr : it->second;
