@@ -78,3 +78,7 @@ target_link_libraries(femto_pipeline_rt PRIVATE Threads::Threads)
 add_executable(femto_sequencer apps/sequencer_main.cpp)
 target_compile_options(femto_sequencer PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(femto_sequencer PRIVATE Threads::Threads)
+
+add_executable(femto_snapshot apps/snapshot_main.cpp)
+target_compile_options(femto_snapshot PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(femto_snapshot PRIVATE Threads::Threads)
