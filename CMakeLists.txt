@@ -82,3 +82,6 @@ target_link_libraries(femto_sequencer PRIVATE Threads::Threads)
 add_executable(femto_snapshot apps/snapshot_main.cpp)
 target_compile_options(femto_snapshot PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(femto_snapshot PRIVATE Threads::Threads)
+
+add_executable(femto_wire apps/wire_main.cpp)
+target_compile_options(femto_wire PRIVATE -Wall -Wextra -Wpedantic)
