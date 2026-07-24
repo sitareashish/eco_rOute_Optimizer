@@ -91,3 +91,6 @@ target_compile_options(femto_feed PRIVATE -Wall -Wextra -Wpedantic)
 
 add_executable(femto_publisher apps/publisher_main.cpp)
 target_compile_options(femto_publisher PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(femto_gateway apps/gateway_main.cpp)
+target_compile_options(femto_gateway PRIVATE -Wall -Wextra -Wpedantic)
