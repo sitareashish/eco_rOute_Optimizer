@@ -66,8 +66,15 @@ file(GLOB_RECURSE TOOL_SOURCES CONFIGURE_DEPENDS tools/*.cpp)
 add_executable(femto_replay ${TOOL_SOURCES})
 target_compile_options(femto_replay PRIVATE -Wall -Wextra -Wpedantic)
 
-# ---- pipeline app (apps/*.cpp) -----------------------------------
-file(GLOB_RECURSE APP_SOURCES CONFIGURE_DEPENDS apps/*.cpp)
-add_executable(femto_pipeline ${APP_SOURCES})
+# ---- apps (one executable per file) ------------------------------
+add_executable(femto_pipeline apps/pipeline_main.cpp)
 target_compile_options(femto_pipeline PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(femto_pipeline PRIVATE Threads::Threads)
+
+add_executable(femto_pipeline_rt apps/pipeline_rt_main.cpp)
+target_compile_options(femto_pipeline_rt PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(femto_pipeline_rt PRIVATE Threads::Threads)
+
+add_executable(femto_sequencer apps/sequencer_main.cpp)
+target_compile_options(femto_sequencer PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(femto_sequencer PRIVATE Threads::Threads)
