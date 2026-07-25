@@ -32,7 +32,7 @@ static void run_logger_rt(ExecQueue& out, std::atomic<bool>& mt_done,
                           std::uint64_t& fills, int core) {
     pin_this_thread(core);
     set_realtime_priority();
-    ExecReport r;
+    TradeReport r;
     for (;;) {
         if (out.try_pop(r)) {
             hist.record(clk.to_ns(read_cycles() - r.ts_submit));

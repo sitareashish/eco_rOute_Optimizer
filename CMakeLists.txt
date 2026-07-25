@@ -97,3 +97,6 @@ target_compile_options(femto_gateway PRIVATE -Wall -Wextra -Wpedantic)
 
 add_executable(femto_report apps/report_main.cpp)
 target_compile_options(femto_report PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(femto_lifecycle apps/lifecycle_main.cpp)
+target_compile_options(femto_lifecycle PRIVATE -Wall -Wextra -Wpedantic)

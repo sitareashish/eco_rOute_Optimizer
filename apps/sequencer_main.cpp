@@ -30,7 +30,7 @@ static void run_receiver_seq(OrderQueue& in,
 static void run_logger_count(ExecQueue& out, std::atomic<bool>& mt_done,
                              std::uint64_t& fills, int core) {
     pin_this_thread(core);
-    ExecReport r;
+    TradeReport r;
     for (;;) {
         if (out.try_pop(r)) { ++fills; continue; }
         if (mt_done.load(std::memory_order_acquire)) {

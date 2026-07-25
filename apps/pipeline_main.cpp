@@ -31,7 +31,7 @@ int main(int argc, char** argv) {
     MatchingEngine engine{book};
 
     std::atomic<bool> rx_done{false}, mt_done{false};
-    std::vector<ExecReport>    sink;      sink.reserve(N);
+    std::vector<TradeReport>    sink;      sink.reserve(N);
     std::vector<std::uint64_t> latencies; latencies.reserve(N);
 
     const std::uint64_t t0 = now_ns();

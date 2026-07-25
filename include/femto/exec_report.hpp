@@ -15,6 +15,7 @@ enum class ExecType : std::uint8_t {
     kFill,         // fully filled
     kCanceled,     // order canceled
     kRejected,     // order rejected downstream of the gateway
+    kReplaced,     // Day 18: order superseded by a cancel/replace
 };
 
 // One execution report: the private, per-order confirmation sent to the owner.

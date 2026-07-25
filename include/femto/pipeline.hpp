@@ -33,7 +33,7 @@ struct OrderEvent {
     OrderType     type;
 };
 
-struct ExecReport {
+struct TradeReport {
     std::uint64_t aggressor_id;
     std::uint64_t resting_id;
     std::uint64_t price_ticks;
@@ -44,11 +44,11 @@ struct ExecReport {
 
 static_assert(std::is_trivially_copyable_v<OrderEvent>,
               "OrderEvent must be memcpy-able through the ring");
-static_assert(std::is_trivially_copyable_v<ExecReport>,
-              "ExecReport must be memcpy-able through the ring");
+static_assert(std::is_trivially_copyable_v<TradeReport>,
+              "TradeReport must be memcpy-able through the ring");
 
 using OrderQueue = SpscRing<OrderEvent, 4096>;
-using ExecQueue  = SpscRing<ExecReport, 8192>;
+using ExecQueue  = SpscRing<TradeReport, 8192>;
 
 // ---- portable helpers --------------------------------------------
 inline std::uint64_t now_ns() {
@@ -112,7 +112,7 @@ inline void matcher_process(const OrderEvent& ev, OrderBook& book,
         engine.clear_trades();
         engine.submit(ev.id, ev.side, ev.price_ticks, ev.qty, ev.seq, ev.type);
         for (const auto& t : engine.trades()) {
-            ExecReport r{t.aggressor_id, t.resting_id, t.price_ticks,
+            TradeReport r{t.aggressor_id, t.resting_id, t.price_ticks,
                          ev.ts_submit, t.qty, t.aggressor_side};
             while (!out.try_push(r)) { /* spin: logger will drain */ }
         }
@@ -153,10 +153,10 @@ inline void run_matcher(OrderQueue& in, ExecQueue& out, OrderBook& book,
 
 // ---- stage 3: exec logger ----------------------------------------
 inline void run_logger(ExecQueue& out, std::atomic<bool>& mt_done,
-                       std::vector<ExecReport>& sink,
+                       std::vector<TradeReport>& sink,
                        std::vector<std::uint64_t>& latencies, int core) {
     pin_this_thread(core);
-    ExecReport r;
+    TradeReport r;
     for (;;) {
         if (out.try_pop(r)) {
             latencies.push_back(now_ns() - r.ts_submit);
